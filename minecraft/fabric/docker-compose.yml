@@ -1,0 +1,46 @@
+# Run by the backend with the values of config.json ("build" and "env")
+# in the environment: every ${NAME} and every bare name under args/environment
+# is one of its keys. Server data lives in a named volume shared with the backend.
+services:
+  fabric:
+    build:
+      context: .
+      additional_contexts:
+        shared: ../shared
+      args:
+        - BUILDER_PACKAGES
+        - JAVA_IMAGE
+        - JAVA_IMAGE_VARIANT
+        - JAVA_VERSION
+        - MC_VERSION
+        - FABRIC_LOADER
+        - FABRIC_INSTALLER
+        - RUNTIME_PACKAGES
+        - BUILD_DIR
+        - BUNDLED_MODS_DIR
+        - SERVER_DIR
+        - DATA_DIR
+        - RUN_USER
+        - SERVER_PORT
+    image: servers-mine/fabric:${MC_VERSION}
+    container_name: fabric
+    restart: unless-stopped
+    stdin_open: true
+    tty: true
+    environment:
+      - PUID
+      - PGID
+      - PERSIST
+      - START_CMD
+      - SERVER_JAR
+      - JVM_OPTS
+      - DEFAULT_JVM_OPTS
+    ports:
+      - "${HOST_PORT}:${SERVER_PORT}"
+    volumes:
+      - data:${DATA_DIR}
+    stop_grace_period: ${STOP_GRACE_PERIOD}
+
+volumes:
+  data:
+    name: minecraft-fabric-data
