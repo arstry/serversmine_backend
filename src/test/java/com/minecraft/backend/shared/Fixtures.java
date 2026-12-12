@@ -39,7 +39,7 @@ public final class Fixtures {
                 root.resolve("docker.sock"), Duration.ofSeconds(5),
                 Map.of("paper", new ServerSettings(List.of(
                         "execute in minecraft:overworld run difficulty {level}",
-                        "execute in minecraft:the_end run difficulty {level}"))));
+                        "execute in minecraft:the_end run difficulty {level}"), "plugins")));
         this.server = new ResolveServer(settings).apply("paper");
         // Own ids, so adopting the files works without root
         String uid = Files.getAttribute(root, "unix:uid").toString();

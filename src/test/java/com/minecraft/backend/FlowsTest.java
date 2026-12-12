@@ -1,13 +1,19 @@
 package com.minecraft.backend;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.minecraft.backend.addons.AddonsFlow;
+import com.minecraft.backend.addons.filters.DeleteAddon;
+import com.minecraft.backend.addons.filters.ListAddons;
+import com.minecraft.backend.addons.filters.WriteAddon;
 import com.minecraft.backend.config.ConfigFlow;
 import com.minecraft.backend.config.filters.MergeConfig;
 import com.minecraft.backend.config.filters.WriteConfig;
@@ -36,7 +42,9 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -71,7 +79,9 @@ class FlowsTest {
                                 new ApplyPropertyChanges(), save),
                         new DifficultyFlow(new ValidateDifficulty(), resolve, new LoadProperties(),
                                 new ApplyPropertyChanges(), save,
-                                new SendDifficulty(fx.settings, readStatus, (container, lines) -> typed.addAll(lines))))
+                                new SendDifficulty(fx.settings, readStatus, (container, lines) -> typed.addAll(lines))),
+                        new AddonsFlow(resolve, new ListAddons(fx.settings), new WriteAddon(fx.settings, readConfig),
+                                new DeleteAddon(fx.settings)))
                 .setControllerAdvice(new ApiException.Handler())
                 .build();
     }
@@ -133,5 +143,39 @@ class FlowsTest {
         mvc.perform(put("/api/servers/paper/difficulty").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"difficulty\":\"insane\"}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    private static MockMultipartFile jar(String name) {
+        return new MockMultipartFile("file", name, "application/java-archive", new byte[] {1, 2, 3});
+    }
+
+    @Test
+    void addsReplacesAndDeletesPlugins() throws Exception {
+        mvc.perform(multipart("/api/servers/paper/addons").file(jar("worldedit-7.jar")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value("worldedit-7.jar"))
+                .andExpect(jsonPath("$.size").value(3));
+
+        mvc.perform(multipart(HttpMethod.PUT, "/api/servers/paper/addons/worldedit-7.jar").file(jar("worldedit-8.jar")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("worldedit-8.jar"));
+
+        mvc.perform(get("/api/servers/paper/addons"))
+                .andExpect(jsonPath("$.folder").value("plugins"))
+                .andExpect(jsonPath("$.files.length()").value(1))
+                .andExpect(jsonPath("$.files[0].name").value("worldedit-8.jar"));
+
+        mvc.perform(delete("/api/servers/paper/addons/worldedit-8.jar"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.files.length()").value(0));
+    }
+
+    @Test
+    void answersAnExistingNameWithConflict() throws Exception {
+        mvc.perform(multipart("/api/servers/paper/addons").file(jar("a.jar"))).andExpect(status().isCreated());
+
+        mvc.perform(multipart("/api/servers/paper/addons").file(jar("a.jar")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").exists());
     }
 }

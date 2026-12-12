@@ -28,7 +28,9 @@ public record MinecraftSettings(
     /**
      * @param difficultyCommands console commands that change the difficulty;
      *                           {@code {level}} is replaced by the new value
+     * @param addonsDir          folder of the data volume the server loads its
+     *                           plugins or mods from
      */
-    public record ServerSettings(List<String> difficultyCommands) {
+    public record ServerSettings(List<String> difficultyCommands, String addonsDir) {
     }
 }
