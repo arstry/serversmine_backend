@@ -19,7 +19,7 @@
     "PUID": "1000",
     "PGID": "1000",
     "HOST_PORT": "25567",
-    "PERSIST": "world/ config/ eula.txt user_jvm_args.txt ops.json whitelist.json banned-players.json banned-ips.json usercache.json",
+    "PERSIST": "world/ mods/ config/ eula.txt user_jvm_args.txt ops.json whitelist.json banned-players.json banned-ips.json usercache.json",
     "START_CMD": "",
     "SERVER_JAR": "fabric-server-launch.jar",
     "JVM_OPTS": "",
