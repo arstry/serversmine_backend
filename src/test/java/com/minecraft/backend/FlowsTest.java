@@ -23,6 +23,12 @@ import com.minecraft.backend.difficulty.filters.ValidateDifficulty;
 import com.minecraft.backend.lifecycle.LifecycleFlow;
 import com.minecraft.backend.lifecycle.filters.RunCompose;
 import com.minecraft.backend.logs.LogsFlow;
+import com.minecraft.backend.metrics.MetricsFlow;
+import com.minecraft.backend.metrics.filters.ReadMetrics;
+import com.minecraft.backend.players.PlayersFlow;
+import com.minecraft.backend.players.filters.ReadOnline;
+import com.minecraft.backend.players.filters.ReadPlayerStats;
+import com.minecraft.backend.players.filters.ReadPlayers;
 import com.minecraft.backend.logs.filters.ReadLogs;
 import com.minecraft.backend.properties.PropertiesFlow;
 import com.minecraft.backend.properties.filters.ApplyPropertyChanges;
@@ -81,7 +87,13 @@ class FlowsTest {
                                 new ApplyPropertyChanges(), save,
                                 new SendDifficulty(fx.settings, readStatus, (container, lines) -> typed.addAll(lines))),
                         new AddonsFlow(resolve, new ListAddons(fx.settings), new WriteAddon(fx.settings, readConfig),
-                                new DeleteAddon(fx.settings)))
+                                new DeleteAddon(fx.settings)),
+                        new MetricsFlow(resolve, new ReadMetrics(readStatus,
+                                path -> com.minecraft.backend.metrics.MetricsFiltersTest.STATS, Fixtures.JSON)),
+                        new PlayersFlow(resolve, new ReadPlayers(Fixtures.JSON),
+                                new ReadOnline(readStatus, (host, port, password, command) ->
+                                        "There are 1 of a max of 20 players online: Steve"),
+                                new ReadPlayerStats(Fixtures.JSON)))
                 .setControllerAdvice(new ApiException.Handler())
                 .build();
     }
@@ -177,5 +189,25 @@ class FlowsTest {
         mvc.perform(multipart("/api/servers/paper/addons").file(jar("a.jar")))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").exists());
+    }
+
+    @Test
+    void readsTheMetrics() throws Exception {
+        mvc.perform(get("/api/servers/paper/metrics"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.running").value(true))
+                .andExpect(jsonPath("$.cpu.cores").value(20))
+                .andExpect(jsonPath("$.threads").value(87));
+    }
+
+    @Test
+    void readsThePlayers() throws Exception {
+        mvc.perform(get("/api/servers/paper/players"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/api/servers/paper/players/online"))
+                .andExpect(status().isConflict());
+        mvc.perform(get("/api/servers/paper/players/11111111-1111-1111-1111-111111111111/stats"))
+                .andExpect(status().isNotFound());
     }
 }
