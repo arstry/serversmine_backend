@@ -20,6 +20,10 @@ import com.minecraft.backend.config.filters.WriteConfig;
 import com.minecraft.backend.difficulty.DifficultyFlow;
 import com.minecraft.backend.difficulty.filters.SendDifficulty;
 import com.minecraft.backend.difficulty.filters.ValidateDifficulty;
+import com.minecraft.backend.host.HostFiltersTest;
+import com.minecraft.backend.host.HostFlow;
+import com.minecraft.backend.host.filters.ParseHostMetrics;
+import com.minecraft.backend.host.filters.ReadProc;
 import com.minecraft.backend.lifecycle.LifecycleFlow;
 import com.minecraft.backend.lifecycle.filters.RunCompose;
 import com.minecraft.backend.logs.LogsFlow;
@@ -42,7 +46,9 @@ import com.minecraft.backend.shared.filters.Compose;
 import com.minecraft.backend.shared.filters.ResolveServer;
 import com.minecraft.backend.status.StatusFlow;
 import com.minecraft.backend.status.filters.ReadStatus;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -93,7 +99,9 @@ class FlowsTest {
                         new PlayersFlow(resolve, new ReadPlayers(Fixtures.JSON),
                                 new ReadOnline(readStatus, (host, port, password, command) ->
                                         "There are 1 of a max of 20 players online: Steve"),
-                                new ReadPlayerStats(Fixtures.JSON)))
+                                new ReadPlayerStats(Fixtures.JSON)),
+                        new HostFlow(HostFiltersTest.fakeProc(Files.createDirectories(root.resolve("proc"))),
+                                new ReadProc(Duration.ZERO), new ParseHostMetrics()))
                 .setControllerAdvice(new ApiException.Handler())
                 .build();
     }
@@ -209,5 +217,14 @@ class FlowsTest {
                 .andExpect(status().isConflict());
         mvc.perform(get("/api/servers/paper/players/11111111-1111-1111-1111-111111111111/stats"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void readsTheMachineMetrics() throws Exception {
+        mvc.perform(get("/api/host/metrics"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cpu.cores").value(2))
+                .andExpect(jsonPath("$.threads").value(812))
+                .andExpect(jsonPath("$.network.received").value(1100));
     }
 }
