@@ -31,3 +31,29 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Minecraft servers ###
+# Plugin and mod jars (baked into the images by paper/ and fabric/ Dockerfiles)
+minecraft/paper/plugins/*.jar
+minecraft/fabric/mods/*.jar
+
+# Server data mounted into the containers: configs are tracked,
+# worlds, plugins and runtime state stay local
+minecraft/*/args/*
+!minecraft/*/args/eula.txt
+!minecraft/*/args/server.properties
+!minecraft/*/args/world.properties
+!minecraft/*/args/user_jvm_args.txt
+!minecraft/*/args/ops.json
+!minecraft/*/args/whitelist.json
+!minecraft/*/args/banned-players.json
+!minecraft/*/args/banned-ips.json
+# Paper / Bukkit configs
+!minecraft/paper/args/bukkit.yml
+!minecraft/paper/args/spigot.yml
+!minecraft/paper/args/commands.yml
+!minecraft/paper/args/permissions.yml
+!minecraft/paper/args/help.yml
+!minecraft/paper/args/config/
+# Fabric mod configs
+!minecraft/fabric/args/config/

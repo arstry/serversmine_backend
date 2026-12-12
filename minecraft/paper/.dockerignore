@@ -1,0 +1,4 @@
+# args/ (configs, worlds, plugin data) is mounted at runtime, never built in
+*
+!scripts/
+!plugins/

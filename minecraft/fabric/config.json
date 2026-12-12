@@ -1,0 +1,29 @@
+{
+  "build": {
+    "BUILDER_PACKAGES": "curl lua5.4 lua-cjson",
+    "JAVA_IMAGE": "eclipse-temurin",
+    "JAVA_IMAGE_VARIANT": "jre",
+    "JAVA_VERSION": "25",
+    "MC_VERSION": "26.4",
+    "FABRIC_LOADER": "latest",
+    "FABRIC_INSTALLER": "latest",
+    "RUNTIME_PACKAGES": "lua5.4 lua-posix",
+    "BUILD_DIR": "/server",
+    "BUNDLED_MODS_DIR": "bundled-mods",
+    "SERVER_DIR": "/opt/minecraft/server",
+    "DATA_DIR": "/data",
+    "RUN_USER": "ubuntu",
+    "SERVER_PORT": "25565"
+  },
+  "env": {
+    "PUID": "1000",
+    "PGID": "1000",
+    "HOST_PORT": "25567",
+    "PERSIST": "world/ config/ eula.txt user_jvm_args.txt ops.json whitelist.json banned-players.json banned-ips.json usercache.json",
+    "START_CMD": "",
+    "SERVER_JAR": "fabric-server-launch.jar",
+    "JVM_OPTS": "",
+    "DEFAULT_JVM_OPTS": "-Xms1G -Xmx4G",
+    "STOP_GRACE_PERIOD": "2m"
+  }
+}
