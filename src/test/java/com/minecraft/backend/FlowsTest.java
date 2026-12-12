@@ -14,6 +14,11 @@ import com.minecraft.backend.addons.AddonsFlow;
 import com.minecraft.backend.addons.filters.DeleteAddon;
 import com.minecraft.backend.addons.filters.ListAddons;
 import com.minecraft.backend.addons.filters.WriteAddon;
+import com.minecraft.backend.backups.BackupsFlow;
+import com.minecraft.backend.backups.filters.CreateBackup;
+import com.minecraft.backend.backups.filters.FindBackup;
+import com.minecraft.backend.backups.filters.ListBackups;
+import com.minecraft.backend.backups.filters.RestoreBackup;
 import com.minecraft.backend.config.ConfigFlow;
 import com.minecraft.backend.config.filters.MergeConfig;
 import com.minecraft.backend.config.filters.WriteConfig;
@@ -101,7 +106,10 @@ class FlowsTest {
                                         "There are 1 of a max of 20 players online: Steve"),
                                 new ReadPlayerStats(Fixtures.JSON)),
                         new HostFlow(HostFiltersTest.fakeProc(Files.createDirectories(root.resolve("proc"))),
-                                new ReadProc(Duration.ZERO), new ParseHostMetrics()))
+                                new ReadProc(Duration.ZERO), new ParseHostMetrics()),
+                        new BackupsFlow(resolve, new ListBackups(root.resolve("backup")),
+                                new CreateBackup(root.resolve("backup"), readStatus, (host, port, password, command) -> ""),
+                                new FindBackup(root.resolve("backup")), new RestoreBackup(readStatus, readConfig)))
                 .setControllerAdvice(new ApiException.Handler())
                 .build();
     }
@@ -226,5 +234,16 @@ class FlowsTest {
                 .andExpect(jsonPath("$.cpu.cores").value(2))
                 .andExpect(jsonPath("$.threads").value(812))
                 .andExpect(jsonPath("$.network.received").value(1100));
+    }
+
+    @Test
+    void listsAndGuardsTheBackups() throws Exception {
+        mvc.perform(get("/api/servers/paper/backups"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/api/servers/paper/backups/notes.txt"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/servers/paper/backups/world-2026-01-01_00-00-00.zip/restore"))
+                .andExpect(status().isNotFound());
     }
 }
