@@ -1,0 +1,56 @@
+package com.example.backend.filters;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.example.backend.messages.Job;
+import com.example.backend.messages.PropertiesChange;
+import com.example.backend.messages.PropertiesFile;
+import com.example.backend.pipeline.Pipeline;
+import com.example.backend.support.ApiException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class PropertiesFiltersTest {
+
+    @TempDir
+    Path root;
+
+    @Test
+    void setsKeysInPlaceKeepsCommentsAndAppendsNewOnes() throws Exception {
+        Fixtures fx = new Fixtures(root).seeded();
+        var update = Pipeline.from(new LoadProperties())
+                .then(new ApplyPropertyChanges())
+                .then(new SaveProperties(fx.readConfig()));
+        Map<String, String> values = new LinkedHashMap<>();
+        values.put("difficulty", "hard");
+        values.put("pvp", "false");
+
+        Map<String, String> result = update.run(new Job<>(fx.server, new PropertiesChange(PropertiesFile.WORLD, values)));
+
+        assertThat(result).containsExactly(Map.entry("difficulty", "hard"), Map.entry("pvp", "false"));
+        assertThat(Files.readString(fx.server.dataDir().resolve("world.properties")))
+                .isEqualTo("# World\ndifficulty=hard\npvp=false\n");
+        assertThat(new ReadProperties().apply(new Job<>(fx.server, PropertiesFile.WORLD))).isEqualTo(result);
+    }
+
+    @Test
+    void readsAMissingFileAsEmpty() throws Exception {
+        Fixtures fx = new Fixtures(root).seeded();
+
+        assertThat(new ReadProperties().apply(new Job<>(fx.server, PropertiesFile.SERVER))).isEmpty();
+    }
+
+    @Test
+    void rejectsValuesThatWouldBreakTheFile() throws Exception {
+        Fixtures fx = new Fixtures(root).seeded();
+
+        assertThatThrownBy(() -> new LoadProperties().apply(new Job<>(fx.server,
+                new PropertiesChange(PropertiesFile.WORLD, Map.of("motd", "two\nlines")))))
+                .isInstanceOf(ApiException.class);
+    }
+}
