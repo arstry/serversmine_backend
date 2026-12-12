@@ -1,6 +1,7 @@
 package com.minecraft.backend.seed;
 
 import com.minecraft.backend.pipeline.Pipeline;
+import com.minecraft.backend.seed.filters.EnableRcon;
 import com.minecraft.backend.seed.filters.SeedServer;
 import com.minecraft.backend.shared.ApiException;
 import com.minecraft.backend.shared.MinecraftSettings;
@@ -14,7 +15,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * On startup, for each server: resolve → fill its empty volumes from the
- * seeds in the image. A server that fails is only logged.
+ * seeds in the image → turn RCON on. A server that fails is only logged.
  */
 @Component
 public class SeedFlow implements ApplicationRunner {
@@ -24,9 +25,9 @@ public class SeedFlow implements ApplicationRunner {
     private final MinecraftSettings settings;
     private final Pipeline<String, Server> pipeline;
 
-    public SeedFlow(MinecraftSettings settings, ResolveServer resolve, SeedServer seedServer) {
+    public SeedFlow(MinecraftSettings settings, ResolveServer resolve, SeedServer seedServer, EnableRcon enableRcon) {
         this.settings = settings;
-        this.pipeline = Pipeline.from(resolve).then(seedServer);
+        this.pipeline = Pipeline.from(resolve).then(seedServer).then(enableRcon);
     }
 
     @Override

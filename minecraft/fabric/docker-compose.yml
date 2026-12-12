@@ -44,3 +44,10 @@ services:
 volumes:
   data:
     name: minecraft-fabric-data
+
+# Created by the root compose with the backend, which reaches this server's
+# RCON port through it; that port is never published on the host
+networks:
+  default:
+    name: minecraft
+    external: true
