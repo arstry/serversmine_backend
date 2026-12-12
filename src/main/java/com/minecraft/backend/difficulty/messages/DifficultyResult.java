@@ -1,4 +1,4 @@
-package com.minecraft.backend.difficulty;
+package com.minecraft.backend.difficulty.messages;
 
 /**
  * @param appliedNow true when the server was running and got the command in its

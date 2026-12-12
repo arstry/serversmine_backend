@@ -2,9 +2,9 @@ package com.minecraft.backend.status;
 
 import com.minecraft.backend.pipeline.Pipeline;
 import com.minecraft.backend.shared.MinecraftSettings;
-import com.minecraft.backend.shared.filters.ReadStatus;
 import com.minecraft.backend.shared.filters.ResolveServer;
-import com.minecraft.backend.shared.messages.ServerStatus;
+import com.minecraft.backend.status.filters.ReadStatus;
+import com.minecraft.backend.status.messages.ServerStatus;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;

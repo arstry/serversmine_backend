@@ -1,4 +1,4 @@
-package com.minecraft.backend.shared.messages;
+package com.minecraft.backend.config.messages;
 
 import java.util.LinkedHashMap;
 import java.util.Map;

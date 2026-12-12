@@ -1,6 +1,6 @@
 package com.minecraft.backend.shared;
 
-import com.minecraft.backend.seed.SeedServer;
+import com.minecraft.backend.seed.filters.SeedServer;
 import com.minecraft.backend.shared.CommandRunner.CommandResult;
 import com.minecraft.backend.shared.MinecraftSettings.ServerSettings;
 import com.minecraft.backend.shared.filters.ReadConfig;

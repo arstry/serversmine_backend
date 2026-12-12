@@ -1,4 +1,4 @@
-package com.minecraft.backend.shared.messages;
+package com.minecraft.backend.status.messages;
 
 /**
  * @param state  container state as Docker reports it (running, exited...), or absent

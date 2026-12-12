@@ -1,6 +1,7 @@
 package com.minecraft.backend.seed;
 
 import com.minecraft.backend.pipeline.Pipeline;
+import com.minecraft.backend.seed.filters.SeedServer;
 import com.minecraft.backend.shared.ApiException;
 import com.minecraft.backend.shared.MinecraftSettings;
 import com.minecraft.backend.shared.filters.ResolveServer;

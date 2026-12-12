@@ -1,10 +1,10 @@
 package com.minecraft.backend.config.filters;
 
+import com.minecraft.backend.config.messages.ServerConfig;
 import com.minecraft.backend.pipeline.Filter;
 import com.minecraft.backend.shared.ApiException;
 import com.minecraft.backend.shared.filters.ReadConfig;
 import com.minecraft.backend.shared.messages.Job;
-import com.minecraft.backend.shared.messages.ServerConfig;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.stereotype.Component;

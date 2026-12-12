@@ -1,9 +1,9 @@
 package com.minecraft.backend.config.filters;
 
+import com.minecraft.backend.config.messages.ServerConfig;
 import com.minecraft.backend.pipeline.Filter;
 import com.minecraft.backend.shared.DataFiles;
 import com.minecraft.backend.shared.messages.Job;
-import com.minecraft.backend.shared.messages.ServerConfig;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 

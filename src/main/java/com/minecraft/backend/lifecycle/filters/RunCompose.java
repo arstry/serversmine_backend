@@ -1,5 +1,6 @@
-package com.minecraft.backend.lifecycle;
+package com.minecraft.backend.lifecycle.filters;
 
+import com.minecraft.backend.lifecycle.messages.Action;
 import com.minecraft.backend.pipeline.Filter;
 import com.minecraft.backend.shared.filters.Compose;
 import com.minecraft.backend.shared.messages.Job;

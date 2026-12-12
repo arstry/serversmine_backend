@@ -1,4 +1,4 @@
-package com.minecraft.backend.logs;
+package com.minecraft.backend.logs.filters;
 
 import com.minecraft.backend.pipeline.Filter;
 import com.minecraft.backend.shared.ApiException;

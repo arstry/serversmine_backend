@@ -1,11 +1,11 @@
 package com.minecraft.backend.difficulty.filters;
 
-import com.minecraft.backend.difficulty.DifficultyResult;
+import com.minecraft.backend.difficulty.messages.DifficultyResult;
 import com.minecraft.backend.pipeline.Filter;
 import com.minecraft.backend.shared.DockerConsole;
 import com.minecraft.backend.shared.MinecraftSettings;
-import com.minecraft.backend.shared.filters.ReadStatus;
 import com.minecraft.backend.shared.messages.Job;
+import com.minecraft.backend.status.filters.ReadStatus;
 import java.util.List;
 import org.springframework.stereotype.Component;
 

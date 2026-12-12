@@ -2,6 +2,8 @@ package com.minecraft.backend.difficulty;
 
 import com.minecraft.backend.difficulty.filters.SendDifficulty;
 import com.minecraft.backend.difficulty.filters.ValidateDifficulty;
+import com.minecraft.backend.difficulty.messages.DifficultyChange;
+import com.minecraft.backend.difficulty.messages.DifficultyResult;
 import com.minecraft.backend.pipeline.Filter;
 import com.minecraft.backend.pipeline.Pipeline;
 import com.minecraft.backend.properties.filters.ApplyPropertyChanges;
@@ -42,10 +44,8 @@ public class DifficultyFlow {
     }
 
     @PutMapping("/{name}/difficulty")
-    public DifficultyResult change(@PathVariable String name, @RequestBody Change change) {
+    public DifficultyResult change(@PathVariable String name, @RequestBody DifficultyChange change) {
         return pipeline.run(new Request<>(name, change.difficulty()));
     }
 
-    public record Change(String difficulty) {
-    }
 }

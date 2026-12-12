@@ -1,6 +1,6 @@
 package com.minecraft.backend.shared;
 
-import com.minecraft.backend.shared.messages.ServerConfig;
+import com.minecraft.backend.config.messages.ServerConfig;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;

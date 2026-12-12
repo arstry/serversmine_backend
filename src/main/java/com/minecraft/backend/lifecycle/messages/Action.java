@@ -1,4 +1,4 @@
-package com.minecraft.backend.lifecycle;
+package com.minecraft.backend.lifecycle.messages;
 
 import com.minecraft.backend.shared.ApiException;
 import java.util.List;

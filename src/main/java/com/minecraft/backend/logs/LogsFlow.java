@@ -1,5 +1,6 @@
 package com.minecraft.backend.logs;
 
+import com.minecraft.backend.logs.filters.ReadLogs;
 import com.minecraft.backend.pipeline.Pipeline;
 import com.minecraft.backend.shared.filters.ResolveServer;
 import com.minecraft.backend.shared.messages.Request;

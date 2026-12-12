@@ -5,11 +5,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.minecraft.backend.config.filters.MergeConfig;
 import com.minecraft.backend.config.filters.WriteConfig;
+import com.minecraft.backend.config.messages.ServerConfig;
 import com.minecraft.backend.pipeline.Pipeline;
 import com.minecraft.backend.shared.ApiException;
 import com.minecraft.backend.shared.Fixtures;
 import com.minecraft.backend.shared.messages.Job;
-import com.minecraft.backend.shared.messages.ServerConfig;
 import java.nio.file.Path;
 import java.util.Map;
 import org.junit.jupiter.api.Test;

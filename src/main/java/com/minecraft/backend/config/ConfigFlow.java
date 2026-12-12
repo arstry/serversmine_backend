@@ -2,11 +2,11 @@ package com.minecraft.backend.config;
 
 import com.minecraft.backend.config.filters.MergeConfig;
 import com.minecraft.backend.config.filters.WriteConfig;
+import com.minecraft.backend.config.messages.ServerConfig;
 import com.minecraft.backend.pipeline.Pipeline;
 import com.minecraft.backend.shared.filters.ReadConfig;
 import com.minecraft.backend.shared.filters.ResolveServer;
 import com.minecraft.backend.shared.messages.Request;
-import com.minecraft.backend.shared.messages.ServerConfig;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;

@@ -1,8 +1,9 @@
-package com.minecraft.backend.shared.filters;
+package com.minecraft.backend.status.filters;
 
 import com.minecraft.backend.pipeline.Filter;
+import com.minecraft.backend.shared.filters.Compose;
 import com.minecraft.backend.shared.messages.Server;
-import com.minecraft.backend.shared.messages.ServerStatus;
+import com.minecraft.backend.status.messages.ServerStatus;
 import java.util.List;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;

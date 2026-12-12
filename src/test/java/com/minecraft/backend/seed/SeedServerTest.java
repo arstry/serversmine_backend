@@ -3,6 +3,7 @@ package com.minecraft.backend.seed;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.minecraft.backend.seed.filters.SeedServer;
 import com.minecraft.backend.shared.ApiException;
 import com.minecraft.backend.shared.Fixtures;
 import com.minecraft.backend.shared.filters.ResolveServer;

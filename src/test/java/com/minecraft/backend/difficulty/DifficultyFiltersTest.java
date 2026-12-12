@@ -5,13 +5,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.minecraft.backend.difficulty.filters.SendDifficulty;
 import com.minecraft.backend.difficulty.filters.ValidateDifficulty;
+import com.minecraft.backend.difficulty.messages.DifficultyResult;
 import com.minecraft.backend.shared.ApiException;
 import com.minecraft.backend.shared.CommandRunner.CommandResult;
 import com.minecraft.backend.shared.Fixtures;
 import com.minecraft.backend.shared.filters.Compose;
-import com.minecraft.backend.shared.filters.ReadStatus;
 import com.minecraft.backend.shared.messages.Job;
 import com.minecraft.backend.shared.messages.Request;
+import com.minecraft.backend.status.filters.ReadStatus;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;

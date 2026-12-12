@@ -1,9 +1,9 @@
 package com.minecraft.backend.shared.filters;
 
+import com.minecraft.backend.config.messages.ServerConfig;
 import com.minecraft.backend.pipeline.Filter;
 import com.minecraft.backend.shared.ApiException;
 import com.minecraft.backend.shared.messages.Server;
-import com.minecraft.backend.shared.messages.ServerConfig;
 import java.io.IOException;
 import java.nio.file.Files;
 import org.springframework.stereotype.Component;

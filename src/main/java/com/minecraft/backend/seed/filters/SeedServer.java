@@ -1,4 +1,4 @@
-package com.minecraft.backend.seed;
+package com.minecraft.backend.seed.filters;
 
 import com.minecraft.backend.pipeline.Filter;
 import com.minecraft.backend.shared.ApiException;

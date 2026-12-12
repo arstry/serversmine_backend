@@ -1,10 +1,12 @@
 package com.minecraft.backend.lifecycle;
 
+import com.minecraft.backend.lifecycle.filters.RunCompose;
+import com.minecraft.backend.lifecycle.messages.Action;
 import com.minecraft.backend.pipeline.Pipeline;
-import com.minecraft.backend.shared.filters.ReadStatus;
 import com.minecraft.backend.shared.filters.ResolveServer;
 import com.minecraft.backend.shared.messages.Request;
-import com.minecraft.backend.shared.messages.ServerStatus;
+import com.minecraft.backend.status.filters.ReadStatus;
+import com.minecraft.backend.status.messages.ServerStatus;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
