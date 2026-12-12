@@ -1,0 +1,137 @@
+package com.minecraft.backend;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.minecraft.backend.config.ConfigFlow;
+import com.minecraft.backend.config.filters.MergeConfig;
+import com.minecraft.backend.config.filters.WriteConfig;
+import com.minecraft.backend.difficulty.DifficultyFlow;
+import com.minecraft.backend.difficulty.filters.SendDifficulty;
+import com.minecraft.backend.difficulty.filters.ValidateDifficulty;
+import com.minecraft.backend.lifecycle.LifecycleFlow;
+import com.minecraft.backend.lifecycle.RunCompose;
+import com.minecraft.backend.logs.LogsFlow;
+import com.minecraft.backend.logs.ReadLogs;
+import com.minecraft.backend.properties.PropertiesFlow;
+import com.minecraft.backend.properties.filters.ApplyPropertyChanges;
+import com.minecraft.backend.properties.filters.LoadProperties;
+import com.minecraft.backend.properties.filters.ReadProperties;
+import com.minecraft.backend.properties.filters.SaveProperties;
+import com.minecraft.backend.shared.ApiException;
+import com.minecraft.backend.shared.CommandRunner.CommandResult;
+import com.minecraft.backend.shared.Fixtures;
+import com.minecraft.backend.shared.filters.Compose;
+import com.minecraft.backend.shared.filters.ReadStatus;
+import com.minecraft.backend.shared.filters.ResolveServer;
+import com.minecraft.backend.status.StatusFlow;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+/** Every flow over HTTP, with Docker replaced by fakes. */
+class FlowsTest {
+
+    @TempDir
+    Path root;
+
+    private final List<String> typed = new ArrayList<>();
+    private Fixtures.FakeRunner runner;
+    private MockMvc mvc;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        Fixtures fx = new Fixtures(root).seeded();
+        runner = new Fixtures.FakeRunner(command -> command.contains("ps")
+                ? new CommandResult(0, "{\"State\":\"running\",\"Status\":\"Up 1 minute\"}", "")
+                : new CommandResult(0, "log line\n", ""));
+        var resolve = new ResolveServer(fx.settings);
+        var readConfig = fx.readConfig();
+        var compose = new Compose(readConfig, runner);
+        var readStatus = new ReadStatus(compose, Fixtures.JSON);
+        var save = new SaveProperties(readConfig);
+
+        mvc = MockMvcBuilders.standaloneSetup(
+                        new StatusFlow(fx.settings, resolve, readStatus),
+                        new LifecycleFlow(resolve, new RunCompose(compose), readStatus),
+                        new LogsFlow(resolve, new ReadLogs(compose)),
+                        new ConfigFlow(resolve, readConfig, new MergeConfig(readConfig), new WriteConfig(Fixtures.JSON)),
+                        new PropertiesFlow(resolve, new ReadProperties(), new LoadProperties(),
+                                new ApplyPropertyChanges(), save),
+                        new DifficultyFlow(new ValidateDifficulty(), resolve, new LoadProperties(),
+                                new ApplyPropertyChanges(), save,
+                                new SendDifficulty(fx.settings, readStatus, (container, lines) -> typed.addAll(lines))))
+                .setControllerAdvice(new ApiException.Handler())
+                .build();
+    }
+
+    @Test
+    void listsServersWithTheirState() throws Exception {
+        mvc.perform(get("/api/servers"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].name").value("paper"))
+                .andExpect(jsonPath("$[0].state").value("running"));
+    }
+
+    @Test
+    void runsLifecycleActionsThroughCompose() throws Exception {
+        mvc.perform(post("/api/servers/paper/restart")).andExpect(status().isOk());
+
+        assertThat(runner.commands.getFirst()).endsWith("restart", "paper");
+    }
+
+    @Test
+    void returnsTheLogs() throws Exception {
+        mvc.perform(get("/api/servers/paper/logs").param("tail", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0]").value("log line"));
+    }
+
+    @Test
+    void patchesTheConfig() throws Exception {
+        mvc.perform(patch("/api/servers/paper/config").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"build\":{\"PAPER_VERSION\":\"26.4\"}}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.build.PAPER_VERSION").value("26.4"))
+                .andExpect(jsonPath("$.env.HOST_PORT").value("25565"));
+    }
+
+    @Test
+    void savesTheDifficultyAndTypesItInTheRunningServer() throws Exception {
+        mvc.perform(put("/api/servers/paper/difficulty").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"difficulty\":\"hard\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.appliedNow").value(true));
+
+        mvc.perform(get("/api/servers/paper/properties/world"))
+                .andExpect(jsonPath("$.difficulty").value("hard"));
+        assertThat(typed).containsExactly(
+                "execute in minecraft:overworld run difficulty hard",
+                "execute in minecraft:the_end run difficulty hard");
+    }
+
+    @Test
+    void answersUnknownServersWithNotFound() throws Exception {
+        mvc.perform(get("/api/servers/forge"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").exists());
+    }
+
+    @Test
+    void answersInvalidInputWithBadRequest() throws Exception {
+        mvc.perform(put("/api/servers/paper/difficulty").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"difficulty\":\"insane\"}"))
+                .andExpect(status().isBadRequest());
+    }
+}
