@@ -6,9 +6,11 @@ import com.minecraft.backend.backups.filters.ListBackups;
 import com.minecraft.backend.backups.filters.RestoreBackup;
 import com.minecraft.backend.backups.messages.Backup;
 import com.minecraft.backend.pipeline.Pipeline;
+import com.minecraft.backend.shared.ServerLocks;
 import com.minecraft.backend.shared.filters.ResolveServer;
 import com.minecraft.backend.shared.messages.Job;
 import com.minecraft.backend.shared.messages.Request;
+import com.minecraft.backend.shared.messages.Server;
 import java.nio.file.Path;
 import java.util.List;
 import org.springframework.core.io.FileSystemResource;
@@ -27,7 +29,8 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * Versions of the server's world, kept in its own backup volume. GET lists
  * them; POST makes a new one; GET one downloads it; POST restore puts it in
- * place of the current world (server stopped).
+ * place of the current world (server stopped). Making and restoring wait for
+ * no one: they are refused while another action runs on the server.
  */
 @RestController
 @RequestMapping("/api/servers")
@@ -39,11 +42,12 @@ public class BackupsFlow {
     private final Pipeline<Request<String>, Backup> restore;
 
     public BackupsFlow(ResolveServer resolve, ListBackups listBackups, CreateBackup createBackup,
-            FindBackup findBackup, RestoreBackup restoreBackup) {
+            FindBackup findBackup, RestoreBackup restoreBackup, ServerLocks locks) {
         this.list = Pipeline.from(resolve).then(listBackups);
-        this.create = Pipeline.from(resolve).then(createBackup);
+        this.create = Pipeline.from(resolve).then(locks.exclusive(Server::name, createBackup));
         this.find = Pipeline.from(resolve.<String>keeping()).then(findBackup);
-        this.restore = Pipeline.from(resolve.<String>keeping()).then(findBackup).then(restoreBackup);
+        this.restore = Pipeline.from(resolve.<String>keeping()).then(findBackup)
+                .then(locks.exclusive(job -> job.server().name(), restoreBackup));
     }
 
     @GetMapping("/{name}/backups")

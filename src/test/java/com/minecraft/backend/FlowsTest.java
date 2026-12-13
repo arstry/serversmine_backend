@@ -48,6 +48,7 @@ import com.minecraft.backend.shared.ApiException;
 import com.minecraft.backend.shared.CommandRunner.CommandResult;
 import com.minecraft.backend.shared.Fixtures;
 import com.minecraft.backend.shared.SameOriginFilter;
+import com.minecraft.backend.shared.ServerLocks;
 import com.minecraft.backend.shared.filters.Compose;
 import com.minecraft.backend.shared.filters.ResolveServer;
 import com.minecraft.backend.status.StatusFlow;
@@ -75,15 +76,22 @@ class FlowsTest {
     private final List<String> typed = new ArrayList<>();
     private Fixtures.FakeRunner runner;
     private Path plugins;
+    private Runnable duringRestart = () -> { };
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() throws Exception {
         Fixtures fx = new Fixtures(root).seeded();
         plugins = fx.server.dataDir().resolve("plugins");
-        runner = new Fixtures.FakeRunner(command -> command.contains("ps")
-                ? new CommandResult(0, "{\"State\":\"running\",\"Status\":\"Up 1 minute\"}", "")
-                : new CommandResult(0, "log line\n", ""));
+        runner = new Fixtures.FakeRunner(command -> {
+            if (command.contains("restart")) {
+                duringRestart.run();
+            }
+            return command.contains("ps")
+                    ? new CommandResult(0, "{\"State\":\"running\",\"Status\":\"Up 1 minute\"}", "")
+                    : new CommandResult(0, "log line\n", "");
+        });
+        var locks = new ServerLocks();
         var resolve = new ResolveServer(fx.settings);
         var readConfig = fx.readConfig();
         var compose = new Compose(readConfig, runner);
@@ -92,7 +100,7 @@ class FlowsTest {
 
         mvc = MockMvcBuilders.standaloneSetup(
                         new StatusFlow(fx.settings, resolve, readStatus),
-                        new LifecycleFlow(resolve, new RunCompose(compose), readStatus),
+                        new LifecycleFlow(resolve, new RunCompose(compose), readStatus, locks),
                         new LogsFlow(resolve, new ReadLogs(compose)),
                         new ConfigFlow(resolve, readConfig, new MergeConfig(readConfig), new WriteConfig(Fixtures.JSON)),
                         new PropertiesFlow(resolve, new ReadProperties(), new LoadProperties(),
@@ -112,7 +120,7 @@ class FlowsTest {
                                 new ReadProc(Duration.ZERO), new ParseHostMetrics()),
                         new BackupsFlow(resolve, new ListBackups(root.resolve("backup")),
                                 new CreateBackup(root.resolve("backup"), readStatus, (host, port, password, command) -> ""),
-                                new FindBackup(root.resolve("backup")), new RestoreBackup(readStatus, readConfig)))
+                                new FindBackup(root.resolve("backup")), new RestoreBackup(readStatus, readConfig), locks))
                 .setControllerAdvice(new ApiException.Handler())
                 .addFilters(new SameOriginFilter())
                 .build();
@@ -261,5 +269,24 @@ class FlowsTest {
 
         assertThat(plugins.resolve("evil.jar")).doesNotExist();
         mvc.perform(get("/api/servers").header("Origin", "https://evil.example")).andExpect(status().isOk());
+    }
+
+    @Test
+    void refusesABackupWhileAnActionRunsOnTheServer() throws Exception {
+        List<Integer> during = new ArrayList<>();
+        duringRestart = () -> {
+            try {
+                during.add(mvc.perform(post("/api/servers/paper/backups")).andReturn().getResponse().getStatus());
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        };
+
+        mvc.perform(post("/api/servers/paper/restart")).andExpect(status().isOk());
+
+        assertThat(during).containsExactly(409);
+        // Free again once the action ends
+        duringRestart = () -> { };
+        mvc.perform(post("/api/servers/paper/restart")).andExpect(status().isOk());
     }
 }
