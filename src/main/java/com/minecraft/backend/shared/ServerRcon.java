@@ -16,7 +16,7 @@ public final class ServerRcon {
 
     public static String command(Rcon rcon, Server server, String command) {
         Map<String, String> properties = ReadProperties.parse(
-                ReadProperties.lines(server.dataDir().resolve("server.properties")));
+                ReadProperties.lines(server.inData("server.properties")));
         String password = properties.getOrDefault("rcon.password", "");
         if (!"true".equals(properties.get("enable-rcon")) || password.isBlank()) {
             throw ApiException.conflict("RCON is off for " + server.name()

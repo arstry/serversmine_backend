@@ -8,6 +8,7 @@ import com.minecraft.backend.shared.ApiException;
 import com.minecraft.backend.shared.messages.Server;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -42,16 +43,16 @@ public class ReadPlayers implements Filter<Server, List<Player>> {
         Map<String, Ban> bans = new LinkedHashMap<>();
         List<String> whitelisted = new ArrayList<>();
 
-        for (JsonNode entry : PlayerFiles.list(json, server.dataDir().resolve("usercache.json"))) {
+        for (JsonNode entry : PlayerFiles.list(json, server, "usercache.json")) {
             remember(names, entry);
         }
-        for (JsonNode entry : PlayerFiles.list(json, server.dataDir().resolve("ops.json"))) {
+        for (JsonNode entry : PlayerFiles.list(json, server, "ops.json")) {
             ops.put(remember(names, entry), entry.path("level").asInt());
         }
-        for (JsonNode entry : PlayerFiles.list(json, server.dataDir().resolve("whitelist.json"))) {
+        for (JsonNode entry : PlayerFiles.list(json, server, "whitelist.json")) {
             whitelisted.add(remember(names, entry));
         }
-        for (JsonNode entry : PlayerFiles.list(json, server.dataDir().resolve("banned-players.json"))) {
+        for (JsonNode entry : PlayerFiles.list(json, server, "banned-players.json")) {
             bans.put(remember(names, entry), new Ban(text(entry, "reason"), text(entry, "source"),
                     text(entry, "created"), text(entry, "expires")));
         }
@@ -67,7 +68,7 @@ public class ReadPlayers implements Filter<Server, List<Player>> {
         return names.entrySet().stream()
                 .map(entry -> new Player(entry.getKey(), entry.getValue(),
                         lastSeen(dataDir.resolve(entry.getKey() + ".dat")),
-                        highlights(PlayerFiles.read(json, statsDir.resolve(entry.getKey() + ".json"))),
+                        highlights(PlayerFiles.read(json, server, statsDir.resolve(entry.getKey() + ".json"))),
                         ops.get(entry.getKey()), whitelisted.contains(entry.getKey()), bans.get(entry.getKey())))
                 .sorted(Comparator.comparing(player -> player.name() == null ? "" : player.name().toLowerCase()))
                 .toList();
@@ -104,7 +105,9 @@ public class ReadPlayers implements Filter<Server, List<Player>> {
 
     private static Instant lastSeen(Path file) {
         try {
-            return Files.isRegularFile(file) ? Files.getLastModifiedTime(file).toInstant() : null;
+            return Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)
+                    ? Files.getLastModifiedTime(file, LinkOption.NOFOLLOW_LINKS).toInstant()
+                    : null;
         } catch (IOException e) {
             return null;
         }

@@ -10,6 +10,7 @@ import com.minecraft.backend.status.filters.ReadStatus;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.Instant;
@@ -40,7 +41,7 @@ public class CreateBackup implements Filter<Server, Backup> {
     @Override
     public Backup apply(Server server) {
         String level = BackupFiles.level(server);
-        Path world = server.dataDir().resolve(level);
+        Path world = server.inData(level);
         if (!Files.isDirectory(world)) {
             throw ApiException.conflict("No world to back up yet: start " + server.name() + " once to create it");
         }
@@ -77,12 +78,13 @@ public class CreateBackup implements Filter<Server, Backup> {
                     Stream<Path> paths = Files.walk(world)) {
                 for (Path path : paths.toList()) {
                     String relative = world.relativize(path).toString().replace('\\', '/');
-                    // The running server's lock file is held open and means nothing in a copy
-                    if (relative.equals("session.lock")) {
+                    // The running server's lock file is held open and means nothing in a copy;
+                    // a world has no links, and one could lead to the backend's own files
+                    if (relative.equals("session.lock") || Files.isSymbolicLink(path)) {
                         continue;
                     }
                     String name = level + (relative.isEmpty() ? "" : "/" + relative);
-                    if (Files.isDirectory(path)) {
+                    if (Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS)) {
                         zip.putNextEntry(new ZipEntry(name + "/"));
                     } else {
                         zip.putNextEntry(new ZipEntry(name));

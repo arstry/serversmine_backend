@@ -136,4 +136,25 @@ class BackupsFiltersTest {
         assertThat(Files.readString(world.resolve("level.dat"))).isEqualTo("original");
         assertThat(Files.readString(fx.server.dataDir().resolve("server.properties"))).contains("level-name=world");
     }
+
+    @Test
+    void leavesLinksOutOfTheZip() throws Exception {
+        Files.createSymbolicLink(world.resolve("config.json"), fx.server.configFile());
+
+        Backup backup = create("exited").apply(fx.server);
+
+        try (ZipFile zip = new ZipFile(backups.resolve("paper").resolve(backup.name()).toFile())) {
+            assertThat(zip.getEntry("world/config.json")).isNull();
+            assertThat(zip.getEntry("world/level.dat")).isNotNull();
+        }
+    }
+
+    @Test
+    void refusesAWorldLinkedOutsideTheVolume() throws Exception {
+        Files.writeString(fx.server.dataDir().resolve("server.properties"), "level-name=elsewhere\n");
+        Files.createSymbolicLink(fx.server.dataDir().resolve("elsewhere"), fx.server.home());
+
+        assertThatThrownBy(() -> create("exited").apply(fx.server))
+                .isInstanceOf(ApiException.class);
+    }
 }
