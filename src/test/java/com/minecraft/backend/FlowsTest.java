@@ -47,6 +47,7 @@ import com.minecraft.backend.properties.filters.SaveProperties;
 import com.minecraft.backend.shared.ApiException;
 import com.minecraft.backend.shared.CommandRunner.CommandResult;
 import com.minecraft.backend.shared.Fixtures;
+import com.minecraft.backend.shared.SameOriginFilter;
 import com.minecraft.backend.shared.filters.Compose;
 import com.minecraft.backend.shared.filters.ResolveServer;
 import com.minecraft.backend.status.StatusFlow;
@@ -73,11 +74,13 @@ class FlowsTest {
 
     private final List<String> typed = new ArrayList<>();
     private Fixtures.FakeRunner runner;
+    private Path plugins;
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() throws Exception {
         Fixtures fx = new Fixtures(root).seeded();
+        plugins = fx.server.dataDir().resolve("plugins");
         runner = new Fixtures.FakeRunner(command -> command.contains("ps")
                 ? new CommandResult(0, "{\"State\":\"running\",\"Status\":\"Up 1 minute\"}", "")
                 : new CommandResult(0, "log line\n", ""));
@@ -111,6 +114,7 @@ class FlowsTest {
                                 new CreateBackup(root.resolve("backup"), readStatus, (host, port, password, command) -> ""),
                                 new FindBackup(root.resolve("backup")), new RestoreBackup(readStatus, readConfig)))
                 .setControllerAdvice(new ApiException.Handler())
+                .addFilters(new SameOriginFilter())
                 .build();
     }
 
@@ -245,5 +249,17 @@ class FlowsTest {
                 .andExpect(status().isBadRequest());
         mvc.perform(post("/api/servers/paper/backups/world-2026-01-01_00-00-00.zip/restore"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void refusesChangesSentFromAnotherSite() throws Exception {
+        mvc.perform(multipart("/api/servers/paper/addons")
+                        .file(new MockMultipartFile("file", "evil.jar", "application/java-archive", new byte[] {1}))
+                        .header("Origin", "https://evil.example"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value("Changes are only accepted from the panel's own page"));
+
+        assertThat(plugins.resolve("evil.jar")).doesNotExist();
+        mvc.perform(get("/api/servers").header("Origin", "https://evil.example")).andExpect(status().isOk());
     }
 }
