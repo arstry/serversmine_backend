@@ -33,7 +33,8 @@ build/
 .vscode/
 
 ### Minecraft servers ###
-# Plugin and mod jars (baked into the images by paper/ and fabric/ Dockerfiles)
+# Plugin and mod jars (baked into the images by paper/ and fabric/ Dockerfiles;
+# forge/ takes its mods from the data volume only)
 minecraft/paper/plugins/*.jar
 minecraft/fabric/mods/*.jar
 
