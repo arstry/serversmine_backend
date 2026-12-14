@@ -30,7 +30,13 @@ public record MinecraftSettings(
      *                           {@code {level}} is replaced by the new value
      * @param addonsDir          folder of the data volume the server loads its
      *                           plugins or mods from
+     * @param folders            folders of the data volume the panel may send
+     *                           whole (configs, scripts); none when unset
      */
-    public record ServerSettings(List<String> difficultyCommands, String addonsDir) {
+    public record ServerSettings(List<String> difficultyCommands, String addonsDir, List<String> folders) {
+
+        public ServerSettings {
+            folders = folders == null ? List.of() : List.copyOf(folders);
+        }
     }
 }
