@@ -136,18 +136,16 @@ class AuthFiltersTest {
     }
 
     @Test
-    void sessionsEndWhenIdleAndTicketsServeOnce() {
+    void sessionsLastUntilLogoutAndTicketsServeOnce() {
         var clock = new MutableClock();
-        var sessions = new Sessions(Duration.ofMinutes(30), clock);
+        var sessions = new Sessions(clock);
 
         String token = sessions.open();
-        clock.advance(Duration.ofMinutes(20));
+        clock.advance(Duration.ofDays(30));
         assertThat(sessions.use(token)).isTrue();
-        clock.advance(Duration.ofMinutes(20));
-        assertThat(sessions.use(token)).isTrue();
-        clock.advance(Duration.ofMinutes(31));
-        assertThat(sessions.use(token)).isFalse();
         assertThat(sessions.use("made-up")).isFalse();
+        sessions.close(token);
+        assertThat(sessions.use(token)).isFalse();
 
         String ticket = sessions.ticket();
         assertThat(sessions.redeem(ticket)).isTrue();

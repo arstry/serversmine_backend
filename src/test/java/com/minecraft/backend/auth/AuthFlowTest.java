@@ -45,7 +45,7 @@ class AuthFlowTest {
         new AuthSeed(file).run((ApplicationArguments) null);
         Files.writeString(file, Files.readString(file).replace("max-attempts=5", "max-attempts=2"));
         var read = new ReadAuthFile(file);
-        var sessions = new Sessions(Duration.ofMinutes(30));
+        var sessions = new Sessions();
         var attempts = new LoginAttempts();
         var encoder = AuthFiltersTest.ENCODER;
 
