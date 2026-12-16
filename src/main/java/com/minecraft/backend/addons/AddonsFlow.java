@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * The server's plugins (Paper) or mods (Fabric), loaded on its next start.
+ * The server's plugins (Paper) or mods (Fabric, Forge), loaded on its next start.
  * GET lists them; POST adds one; PUT replaces one; DELETE removes one.
  * Which files are acceptable is checked by the interface.
  */

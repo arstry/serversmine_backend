@@ -1,0 +1,27 @@
+{
+  "build": {
+    "BUILDER_PACKAGES": "curl lua5.4 lua-cjson",
+    "JAVA_IMAGE": "eclipse-temurin",
+    "JAVA_IMAGE_VARIANT": "jre",
+    "JAVA_VERSION": "17",
+    "MC_VERSION": "1.20.1",
+    "FORGE_VERSION": "47.4.20",
+    "RUNTIME_PACKAGES": "lua5.4 lua-posix",
+    "BUILD_DIR": "/server",
+    "SERVER_DIR": "/opt/minecraft/server",
+    "DATA_DIR": "/data",
+    "RUN_USER": "ubuntu",
+    "SERVER_PORT": "25565"
+  },
+  "env": {
+    "PUID": "1000",
+    "PGID": "1000",
+    "HOST_PORT": "25568",
+    "PERSIST": "world/ mods/ config/ defaultconfigs/ kubejs/ eula.txt user_jvm_args.txt ops.json whitelist.json banned-players.json banned-ips.json usercache.json",
+    "START_CMD": "",
+    "SERVER_ARGS_FILE": "unix_args.txt",
+    "JVM_OPTS": "",
+    "DEFAULT_JVM_OPTS": "-Xms1G -Xmx6G",
+    "STOP_GRACE_PERIOD": "3m"
+  }
+}

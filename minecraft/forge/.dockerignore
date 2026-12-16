@@ -1,0 +1,4 @@
+# args/ (configs, worlds) is mounted at runtime, never built in; mods go
+# straight into the data volume
+*
+!scripts/

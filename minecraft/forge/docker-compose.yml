@@ -1,0 +1,51 @@
+# Run by the backend with the values of config.json ("build" and "env")
+# in the environment: every ${NAME} and every bare name under args/environment
+# is one of its keys. Server data lives in a named volume shared with the backend.
+services:
+  forge:
+    build:
+      context: .
+      additional_contexts:
+        shared: ../shared
+      args:
+        - BUILDER_PACKAGES
+        - JAVA_IMAGE
+        - JAVA_IMAGE_VARIANT
+        - JAVA_VERSION
+        - MC_VERSION
+        - FORGE_VERSION
+        - RUNTIME_PACKAGES
+        - BUILD_DIR
+        - SERVER_DIR
+        - DATA_DIR
+        - RUN_USER
+        - SERVER_PORT
+    image: servers-mine/forge:${MC_VERSION}-${FORGE_VERSION}
+    container_name: forge
+    restart: unless-stopped
+    stdin_open: true
+    tty: true
+    environment:
+      - PUID
+      - PGID
+      - PERSIST
+      - START_CMD
+      - SERVER_ARGS_FILE
+      - JVM_OPTS
+      - DEFAULT_JVM_OPTS
+    ports:
+      - "${HOST_PORT}:${SERVER_PORT}"
+    volumes:
+      - data:${DATA_DIR}
+    stop_grace_period: ${STOP_GRACE_PERIOD}
+
+volumes:
+  data:
+    name: minecraft-forge-data
+
+# Created by the root compose with the backend, which reaches this server's
+# RCON port through it; that port is never published on the host
+networks:
+  default:
+    name: minecraft
+    external: true
