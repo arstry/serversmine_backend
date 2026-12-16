@@ -25,6 +25,9 @@ import com.minecraft.backend.config.filters.WriteConfig;
 import com.minecraft.backend.difficulty.DifficultyFlow;
 import com.minecraft.backend.difficulty.filters.SendDifficulty;
 import com.minecraft.backend.difficulty.filters.ValidateDifficulty;
+import com.minecraft.backend.folders.FoldersFlow;
+import com.minecraft.backend.folders.filters.ListFolders;
+import com.minecraft.backend.folders.filters.WriteFolder;
 import com.minecraft.backend.host.HostFiltersTest;
 import com.minecraft.backend.host.HostFlow;
 import com.minecraft.backend.host.filters.ParseHostMetrics;
@@ -99,6 +102,8 @@ class FlowsTest {
                                 new SendDifficulty(fx.settings, readStatus, (container, lines) -> typed.addAll(lines))),
                         new AddonsFlow(resolve, new ListAddons(fx.settings), new WriteAddon(fx.settings, readConfig),
                                 new DeleteAddon(fx.settings)),
+                        new FoldersFlow(resolve, new ListFolders(fx.settings),
+                                new WriteFolder(fx.settings, readStatus, readConfig)),
                         new MetricsFlow(resolve, new ReadMetrics(readStatus,
                                 path -> com.minecraft.backend.metrics.MetricsFiltersTest.STATS, Fixtures.JSON)),
                         new PlayersFlow(resolve, new ReadPlayers(Fixtures.JSON),
@@ -196,6 +201,30 @@ class FlowsTest {
         mvc.perform(delete("/api/servers/paper/addons/worldedit-8.jar"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.files.length()").value(0));
+    }
+
+    @Test
+    void listsTheFoldersAndRefusesThemWhileTheServerRuns() throws Exception {
+        mvc.perform(get("/api/servers/paper/folders"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].name").value("plugins"))
+                .andExpect(jsonPath("$[1].name").value("config"))
+                .andExpect(jsonPath("$[1].files").value(0));
+
+        mvc.perform(multipart("/api/servers/paper/folders/config")
+                        .file(new MockMultipartFile("file", "paper-global.yml", "text/yaml", "a: 1".getBytes()))
+                        .param("path", "paper-global.yml"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("Stop paper")));
+    }
+
+    @Test
+    void refusesFilesWithoutTheirPaths() throws Exception {
+        mvc.perform(multipart("/api/servers/paper/folders/config")
+                        .file(new MockMultipartFile("file", "a.yml", "text/yaml", "a".getBytes()))
+                        .file(new MockMultipartFile("file", "b.yml", "text/yaml", "b".getBytes()))
+                        .param("path", "a.yml"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
