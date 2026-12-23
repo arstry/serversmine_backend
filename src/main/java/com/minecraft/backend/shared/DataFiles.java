@@ -68,7 +68,8 @@ public final class DataFiles {
         }
     }
 
-    private static Integer number(String value) {
+    /** A numeric id from the server's env (PUID, PGID), or null when unset or not a number. */
+    static Integer number(String value) {
         try {
             return value == null || value.isBlank() ? null : Integer.valueOf(value.trim());
         } catch (NumberFormatException e) {
