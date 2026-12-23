@@ -29,7 +29,7 @@ public class ReadPlayerStats implements Filter<Job<String>, Map<String, Map<Stri
         if (!PlayerFiles.isUuid(job.payload())) {
             throw ApiException.badRequest("Invalid player UUID: " + job.payload());
         }
-        JsonNode file = PlayerFiles.read(json, job.server(), PlayerFiles.statsDir(job.server()).resolve(job.payload() + ".json"));
+        JsonNode file = PlayerFiles.read(json, job.server(), PlayerFiles.statsDir(job.server()), job.payload() + ".json");
         if (file == null) {
             throw ApiException.notFound("No statistics for player " + job.payload());
         }
