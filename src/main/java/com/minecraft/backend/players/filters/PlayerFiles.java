@@ -22,20 +22,20 @@ final class PlayerFiles {
     }
 
     static Map<String, String> serverProperties(Server server) {
-        return ReadProperties.parse(ReadProperties.lines(server.dataDir().resolve("server.properties")));
+        return ReadProperties.parse(ReadProperties.lines(server.inData("server.properties")));
     }
 
     static Path world(Server server) {
         String level = serverProperties(server).getOrDefault("level-name", "world");
-        return server.dataDir().resolve(level.isBlank() ? "world" : level);
+        return server.inData(level.isBlank() ? "world" : level);
     }
 
     static Path statsDir(Server server) {
-        return firstDir(world(server).resolve("players/stats"), world(server).resolve("stats"));
+        return server.inData(firstDir(world(server).resolve("players/stats"), world(server).resolve("stats")));
     }
 
     static Path dataDir(Server server) {
-        return firstDir(world(server).resolve("players/data"), world(server).resolve("playerdata"));
+        return server.inData(firstDir(world(server).resolve("players/data"), world(server).resolve("playerdata")));
     }
 
     private static Path firstDir(Path current, Path legacy) {
@@ -43,13 +43,14 @@ final class PlayerFiles {
     }
 
     /** One of the server's JSON lists (usercache.json, ops.json...); empty when missing. */
-    static List<JsonNode> list(JsonMapper json, Path file) {
-        JsonNode node = read(json, file);
+    static List<JsonNode> list(JsonMapper json, Server server, String name) {
+        JsonNode node = read(json, server, server.dataDir().resolve(name));
         return node == null || !node.isArray() ? List.of() : node.valueStream().toList();
     }
 
-    /** A JSON file, or null when it does not exist. */
-    static JsonNode read(JsonMapper json, Path file) {
+    /** A JSON file of the data volume, or null when it does not exist. */
+    static JsonNode read(JsonMapper json, Server server, Path path) {
+        Path file = server.inData(path);
         if (!Files.isRegularFile(file)) {
             return null;
         }

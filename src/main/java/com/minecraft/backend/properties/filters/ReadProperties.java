@@ -22,7 +22,7 @@ public class ReadProperties implements Filter<Job<PropertiesFile>, Map<String, S
 
     @Override
     public Map<String, String> apply(Job<PropertiesFile> job) {
-        return parse(lines(job.server().dataDir().resolve(job.payload().fileName())));
+        return parse(lines(job.server().inData(job.payload().fileName())));
     }
 
     public static List<String> lines(Path file) {

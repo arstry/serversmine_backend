@@ -21,7 +21,7 @@ public class SaveProperties implements Filter<Job<PropertiesChange>, Map<String,
 
     @Override
     public Map<String, String> apply(Job<PropertiesChange> job) {
-        Path file = job.server().dataDir().resolve(job.payload().file().fileName());
+        Path file = job.server().inData(job.payload().file().fileName());
         DataFiles.write(file, String.join("\n", job.payload().lines()) + "\n");
         DataFiles.adopt(file, readConfig.apply(job.server()));
         return ReadProperties.parse(job.payload().lines());

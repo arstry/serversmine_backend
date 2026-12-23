@@ -118,4 +118,27 @@ class AddonsFiltersTest {
         assertThatThrownBy(() -> delete.apply(new Job<>(fx.server, "a.jar")))
                 .extracting(e -> ((ApiException) e).status()).isEqualTo(HttpStatus.NOT_FOUND);
     }
+
+    @Test
+    void refusesAFolderLinkedToTheBackendsOwnFiles() throws Exception {
+        // What a plugin could do from inside the server's container
+        Files.createSymbolicLink(plugins(), fx.server.home());
+        Path compose = fx.server.home().resolve("docker-compose.yml");
+
+        assertThatThrownBy(() -> write.apply(upload("docker-compose.yml", "docker-compose.yml", "evil")))
+                .extracting(e -> ((ApiException) e).status()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThatThrownBy(() -> delete.apply(new Job<>(fx.server, "docker-compose.yml")))
+                .extracting(e -> ((ApiException) e).status()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThatThrownBy(() -> list.apply(fx.server))
+                .extracting(e -> ((ApiException) e).status()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(Files.readString(compose)).isEqualTo("services: {}\n");
+    }
+
+    @Test
+    void doesNotListLinksInTheFolder() throws Exception {
+        Files.createDirectories(plugins());
+        Files.createSymbolicLink(plugins().resolve("compose.jar"), fx.server.home().resolve("docker-compose.yml"));
+
+        assertThat(list.apply(fx.server).files()).isEmpty();
+    }
 }

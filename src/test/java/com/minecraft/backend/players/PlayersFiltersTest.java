@@ -145,4 +145,12 @@ class PlayersFiltersTest {
         assertThatThrownBy(() -> online("running", (h, p, pw, c) -> "").apply(fx.server))
                 .extracting(e -> ((ApiException) e).status()).isEqualTo(HttpStatus.CONFLICT);
     }
+
+    @Test
+    void refusesALevelNameOutsideTheVolume() throws Exception {
+        Files.writeString(fx.server.dataDir().resolve("server.properties"), "level-name=../../home\n");
+
+        assertThatThrownBy(() -> new ReadPlayers(Fixtures.JSON).apply(fx.server))
+                .isInstanceOf(ApiException.class);
+    }
 }

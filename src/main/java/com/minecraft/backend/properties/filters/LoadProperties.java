@@ -24,7 +24,7 @@ public class LoadProperties implements Filter<Job<PropertiesChange>, Job<Propert
                 throw ApiException.badRequest(key + " must be a single-line text");
             }
         });
-        var lines = ReadProperties.lines(job.server().dataDir().resolve(change.file().fileName()));
+        var lines = ReadProperties.lines(job.server().inData(change.file().fileName()));
         return job.with(change.withLines(lines));
     }
 }

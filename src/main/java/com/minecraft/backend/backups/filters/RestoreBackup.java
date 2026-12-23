@@ -15,6 +15,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -43,12 +44,13 @@ public class RestoreBackup implements Filter<Job<Path>, Backup> {
         if (readStatus.apply(server).running()) {
             throw ApiException.conflict("Stop " + server.name() + " before restoring a backup: it keeps the world open");
         }
-        Path data = server.dataDir();
-        Path world = data.resolve(BackupFiles.level(server));
-        long stamp = System.currentTimeMillis();
-        Path unpacked = data.resolve(".restore-" + stamp);
-        Path replaced = data.resolve(".replaced-" + stamp);
+        Path data = server.inData(".");
+        Path world = server.inData(BackupFiles.level(server));
+        // Random names, made by the backend: nothing the server put in its volume beforehand
+        Path replaced = data.resolve(".replaced-" + UUID.randomUUID());
+        Path unpacked = null;
         try {
+            unpacked = Files.createTempDirectory(data, ".restore-");
             Path restored = unzip(job.payload(), unpacked);
             ServerConfig config = readConfig.apply(server);
             try (Stream<Path> paths = Files.walk(restored)) {
@@ -69,7 +71,9 @@ public class RestoreBackup implements Filter<Job<Path>, Backup> {
         } catch (IOException e) {
             throw ApiException.failed("Cannot restore " + job.payload().getFileName() + ": " + e.getMessage());
         } finally {
-            BackupFiles.deleteTree(unpacked);
+            if (unpacked != null) {
+                BackupFiles.deleteTree(unpacked);
+            }
             BackupFiles.deleteTree(replaced);
         }
         return BackupFiles.describe(job.payload());
@@ -77,7 +81,6 @@ public class RestoreBackup implements Filter<Job<Path>, Backup> {
 
     /** Unpacks the zip and returns its one top folder: the world, under the name it had. */
     private static Path unzip(Path zipFile, Path into) throws IOException {
-        Files.createDirectories(into);
         Set<String> tops = new HashSet<>();
         try (InputStream in = Files.newInputStream(zipFile); ZipInputStream zip = new ZipInputStream(in)) {
             for (ZipEntry entry; (entry = zip.getNextEntry()) != null; ) {

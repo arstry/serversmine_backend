@@ -40,7 +40,7 @@ public class SeedServer implements Filter<Server, Server> {
                     files = listing.filter(Files::isRegularFile).toList();
                 }
                 for (Path seed : files) {
-                    Path target = server.dataDir().resolve(seed.getFileName().toString());
+                    Path target = server.inData(seed.getFileName().toString());
                     if (copyIfMissing(seed, target)) {
                         DataFiles.adopt(target, config);
                     }

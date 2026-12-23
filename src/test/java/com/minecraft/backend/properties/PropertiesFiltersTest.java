@@ -58,4 +58,22 @@ class PropertiesFiltersTest {
                 new PropertiesChange(PropertiesFile.WORLD, Map.of("motd", "two\nlines")))))
                 .isInstanceOf(ApiException.class);
     }
+
+    @Test
+    void refusesAFileLinkedOutsideTheVolume() throws Exception {
+        Fixtures fx = new Fixtures(root).seeded();
+        Path world = fx.server.dataDir().resolve("world.properties");
+        Files.delete(world);
+        Files.createSymbolicLink(world, fx.server.home().resolve("docker-compose.yml"));
+        var update = Pipeline.from(new LoadProperties())
+                .then(new ApplyPropertyChanges())
+                .then(new SaveProperties(fx.readConfig()));
+
+        assertThatThrownBy(() -> new ReadProperties().apply(new Job<>(fx.server, PropertiesFile.WORLD)))
+                .isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> update.run(new Job<>(fx.server,
+                new PropertiesChange(PropertiesFile.WORLD, Map.of("pvp", "false")))))
+                .isInstanceOf(ApiException.class);
+        assertThat(Files.readString(fx.server.home().resolve("docker-compose.yml"))).isEqualTo("services: {}\n");
+    }
 }
