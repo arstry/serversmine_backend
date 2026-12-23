@@ -3,11 +3,9 @@ package com.minecraft.backend.addons.filters;
 import com.minecraft.backend.pipeline.Filter;
 import com.minecraft.backend.shared.ApiException;
 import com.minecraft.backend.shared.MinecraftSettings;
+import com.minecraft.backend.shared.VolumeFiles;
 import com.minecraft.backend.shared.messages.Job;
 import com.minecraft.backend.shared.messages.Server;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import org.springframework.stereotype.Component;
 
 /** File name → removed from the plugins or mods folder; passes the server on. */
@@ -22,13 +20,12 @@ public class DeleteAddon implements Filter<Job<String>, Server> {
 
     @Override
     public Server apply(Job<String> job) {
-        Path file = ListAddons.file(settings, job.server(), job.payload());
-        try {
-            if (!Files.deleteIfExists(file)) {
+        String name = ListAddons.name(job.payload());
+        // unlinkat: a link is removed itself, never what it points to
+        try (var dir = VolumeFiles.open(job.server().dataDir(), ListAddons.folder(settings, job.server()))) {
+            if (dir == null || ListAddons.describe(dir, name) == null || !dir.delete(name)) {
                 throw ApiException.notFound("No file " + job.payload());
             }
-        } catch (IOException e) {
-            throw ApiException.failed("Cannot delete " + job.payload() + ": " + e.getMessage());
         }
         return job.server();
     }
