@@ -32,7 +32,7 @@ final class BackupFiles {
 
     /** The world folder's name: level-name in server.properties. */
     static String level(Server server) {
-        String level = ReadProperties.parse(ReadProperties.lines(server.inData("server.properties")))
+        String level = ReadProperties.parse(ReadProperties.lines(server, "server.properties"))
                 .getOrDefault("level-name", "world")
                 .trim();
         if (level.isEmpty()) {

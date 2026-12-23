@@ -3,7 +3,9 @@ package com.minecraft.backend.properties.filters;
 import com.minecraft.backend.pipeline.Filter;
 import com.minecraft.backend.properties.messages.PropertiesFile;
 import com.minecraft.backend.shared.ApiException;
+import com.minecraft.backend.shared.VolumeFiles;
 import com.minecraft.backend.shared.messages.Job;
+import com.minecraft.backend.shared.messages.Server;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -22,7 +24,17 @@ public class ReadProperties implements Filter<Job<PropertiesFile>, Map<String, S
 
     @Override
     public Map<String, String> apply(Job<PropertiesFile> job) {
-        return parse(lines(job.server().inData(job.payload().fileName())));
+        return parse(lines(job.server(), job.payload().fileName()));
+    }
+
+    /**
+     * A file at the top of the server's data volume, read without following
+     * a link even if the running server makes one meanwhile; none when missing.
+     */
+    public static List<String> lines(Server server, String fileName) {
+        try (var root = VolumeFiles.open(server.dataDir(), "")) {
+            return root == null ? List.of() : root.lines(fileName);
+        }
     }
 
     public static List<String> lines(Path file) {

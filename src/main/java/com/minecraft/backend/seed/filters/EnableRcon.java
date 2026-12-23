@@ -35,7 +35,7 @@ public class EnableRcon implements Filter<Server, Server> {
     @Override
     public Server apply(Server server) {
         var file = PropertiesFile.SERVER;
-        var lines = ReadProperties.lines(server.inData(file.fileName()));
+        var lines = ReadProperties.lines(server, file.fileName());
         Map<String, String> current = ReadProperties.parse(lines);
 
         Map<String, String> wanted = new LinkedHashMap<>();

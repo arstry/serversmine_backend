@@ -2,10 +2,9 @@ package com.minecraft.backend.properties.filters;
 
 import com.minecraft.backend.pipeline.Filter;
 import com.minecraft.backend.properties.messages.PropertiesChange;
-import com.minecraft.backend.shared.DataFiles;
+import com.minecraft.backend.shared.VolumeFiles;
 import com.minecraft.backend.shared.filters.ReadConfig;
 import com.minecraft.backend.shared.messages.Job;
-import java.nio.file.Path;
 import java.util.Map;
 import org.springframework.stereotype.Component;
 
@@ -21,9 +20,11 @@ public class SaveProperties implements Filter<Job<PropertiesChange>, Map<String,
 
     @Override
     public Map<String, String> apply(Job<PropertiesChange> job) {
-        Path file = job.server().inData(job.payload().file().fileName());
-        DataFiles.write(file, String.join("\n", job.payload().lines()) + "\n");
-        DataFiles.adopt(file, readConfig.apply(job.server()));
+        var owner = readConfig.apply(job.server());
+        // In place of whatever has the name, a link the server made included
+        try (var root = VolumeFiles.root(job.server().dataDir())) {
+            root.write(job.payload().file().fileName(), String.join("\n", job.payload().lines()) + "\n", owner);
+        }
         return ReadProperties.parse(job.payload().lines());
     }
 }
