@@ -7,6 +7,7 @@ import com.minecraft.backend.folders.messages.FolderFile;
 import com.minecraft.backend.folders.messages.FolderUpload;
 import com.minecraft.backend.pipeline.Pipeline;
 import com.minecraft.backend.shared.ApiException;
+import com.minecraft.backend.shared.ServerLocks;
 import com.minecraft.backend.shared.filters.ResolveServer;
 import com.minecraft.backend.shared.messages.Request;
 import java.util.ArrayList;
@@ -31,9 +32,14 @@ public class FoldersFlow {
     private final Pipeline<String, List<Folder>> list;
     private final Pipeline<Request<FolderUpload>, Folder> write;
 
-    public FoldersFlow(ResolveServer resolve, ListFolders listFolders, WriteFolder writeFolder) {
+    /**
+     * Sending needs the server stopped, so it holds the server's lock: a start
+     * cannot begin, and let mods run, while the files go in.
+     */
+    public FoldersFlow(ResolveServer resolve, ListFolders listFolders, WriteFolder writeFolder, ServerLocks locks) {
         this.list = Pipeline.from(resolve).then(listFolders);
-        this.write = Pipeline.from(resolve.<FolderUpload>keeping()).then(writeFolder);
+        this.write = Pipeline.from(resolve.<FolderUpload>keeping())
+                .then(locks.exclusive(job -> job.server().name(), writeFolder));
     }
 
     @GetMapping("/{name}/folders")

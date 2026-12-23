@@ -114,7 +114,7 @@ class FlowsTest {
                         new AddonsFlow(resolve, new ListAddons(fx.settings), new WriteAddon(fx.settings, readConfig),
                                 new DeleteAddon(fx.settings)),
                         new FoldersFlow(resolve, new ListFolders(fx.settings),
-                                new WriteFolder(fx.settings, readStatus, readConfig)),
+                                new WriteFolder(fx.settings, readStatus, readConfig), locks),
                         new MetricsFlow(resolve, new ReadMetrics(readStatus,
                                 path -> com.minecraft.backend.metrics.MetricsFiltersTest.STATS, Fixtures.JSON)),
                         new PlayersFlow(resolve, new ReadPlayers(Fixtures.JSON),
